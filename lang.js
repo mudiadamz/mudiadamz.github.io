@@ -1,6 +1,7 @@
 // Language toggle: Indonesian is written in the HTML, English sits next to it.
 //   data-en="..."         English text of an element that holds text only
 //   data-en-ATTR="..."    English value of the attribute ATTR (alt, aria-label, content, href)
+//   <html data-default-lang="en">  language of this page for a visitor who has not chosen one (without it, isAbroad() decides)
 // Loaded in <head> without defer, so an English visitor never sees Indonesian flash by.
 (function () {
   'use strict';
@@ -29,6 +30,13 @@
 
   function isLanguage(code) {
     return code === 'id' || code === 'en';
+  }
+
+  // The page's own default, or null when it sets none. It is never stored, so it does not
+  // decide the language of other pages.
+  function readDefault() {
+    var code = root.getAttribute('data-default-lang');
+    return isLanguage(code) ? code : null;
   }
 
   // Storage can be blocked by the browser; the toggle still works without it.
@@ -79,11 +87,12 @@
     });
   }
 
-  // The address follows the choice, so a copied link opens in the same language.
+  // The address follows the choice. The page's own default (Indonesian when it sets none)
+  // needs no parameter.
   function updateAddress(code) {
     var url = new URL(location.href);
-    if (code === 'en') url.searchParams.set('lang', 'en');
-    else url.searchParams.delete('lang');
+    if (code === (readDefault() || 'id')) url.searchParams.delete('lang');
+    else url.searchParams.set('lang', code);
     history.replaceState(history.state, '', url);
   }
 
@@ -109,7 +118,8 @@
 
   var requested = new URLSearchParams(location.search).get('lang');
   var stored = readStored();
-  var initial = isLanguage(requested) ? requested : isLanguage(stored) ? stored : isAbroad() ? 'en' : 'id';
+  var initial = isLanguage(requested) ? requested : isLanguage(stored) ? stored :
+    readDefault() || (isAbroad() ? 'en' : 'id');
   if (isLanguage(requested)) store(requested);
 
   root.lang = initial;
