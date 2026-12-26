@@ -40,6 +40,18 @@
     try { localStorage.setItem(STORAGE_KEY, code); } catch (e) { /* not remembered */ }
   }
 
+  // True for a visitor who reads no Indonesian and is not in Indonesia: the developer
+  // directories that link here are read worldwide. An English phone in Indonesia keeps
+  // Indonesian (time zone), and so do crawlers, which index the page as written.
+  function isAbroad() {
+    if (/bot|crawl|spider|google/i.test(navigator.userAgent)) return false;
+    var codes = navigator.languages || [navigator.language || ''];
+    if (Array.prototype.some.call(codes, function (code) { return /^(id|in|ms)\b/i.test(code); })) return false;
+    var zone;
+    try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return false; }
+    return !!zone && !/^Asia\/(Jakarta|Pontianak|Makassar|Ujung_Pandang|Jayapura)$/.test(zone);
+  }
+
   // Keep the original Indonesian the first time, then switch between the two.
   function swap(el, key, code, read, write) {
     el.indonesian = el.indonesian || {};
@@ -97,7 +109,7 @@
 
   var requested = new URLSearchParams(location.search).get('lang');
   var stored = readStored();
-  var initial = isLanguage(requested) ? requested : isLanguage(stored) ? stored : 'id';
+  var initial = isLanguage(requested) ? requested : isLanguage(stored) ? stored : isAbroad() ? 'en' : 'id';
   if (isLanguage(requested)) store(requested);
 
   root.lang = initial;
